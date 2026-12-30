@@ -21,6 +21,7 @@ static class Program
     static readonly object FileLock = new object();
     static int Active;
     static bool KeepVita;
+    static readonly HashSet<string> Done = new HashSet<string>(), Told = new HashSet<string>();
     static string OutDir;
 
     // PS Vita title IDs start with PCS; skipped unless started with --vita.
@@ -41,7 +42,7 @@ static class Program
             if (raw == "" || !Uri.TryCreate(raw, UriKind.Absolute, out u)) continue;
             if (!Seen.Add(u.AbsolutePath)) continue;
             if (IsVita(u.AbsolutePath)) { vita++; continue; }
-            if (done.IndexOf(u.AbsolutePath, StringComparison.Ordinal) >= 0) continue;
+            if (done.IndexOf(u.AbsolutePath, StringComparison.Ordinal) >= 0) { Done.Add(u.AbsolutePath); continue; }
             Jobs.Enqueue(raw); n++;
         }
         if (vita > 0) Log("跳过 PS Vita 的包 " + vita + " 个");
@@ -214,7 +215,12 @@ static class Program
         string h = u.Host.ToLowerInvariant();
         if (!(h == "playstation.net" || h.EndsWith(".playstation.net"))) return;
         if (!u.AbsolutePath.EndsWith(".pkg", StringComparison.OrdinalIgnoreCase)) return;
-        lock (Seen) if (!Seen.Add(u.AbsolutePath)) return; // the PS3 asks for one file in many pieces
+        lock (Seen)
+            if (!Seen.Add(u.AbsolutePath)) // the PS3 asks for one file in many pieces
+            {
+                if (Done.Contains(u.AbsolutePath) && Told.Add(u.AbsolutePath)) Log("以前抓过了，不重复下载： " + Path.GetFileName(u.AbsolutePath));
+                return;
+            }
         if (IsVita(u.AbsolutePath)) { Log("跳过 PS Vita 的包： " + Path.GetFileName(u.AbsolutePath)); return; }
         Log("抓到 PKG： " + Path.GetFileName(u.AbsolutePath));
         try { lock (FileLock) File.AppendAllText(Path.Combine(OutDir, "links.txt"), raw + "\r\n"); } catch { }
