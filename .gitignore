@@ -1,0 +1,12 @@
+PKG/
+*.exe
+*.pkg
+*.part
+*.rap
+*.rif
+*.edat
+act.dat
+idps*
+ps3_ip.txt
+names.txt
+*.dat
