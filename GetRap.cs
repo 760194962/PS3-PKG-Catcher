@@ -3,8 +3,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml;
 
 static class GetRap
 {
@@ -44,6 +46,43 @@ static class GetRap
             if (m.Success && m.Groups[1].Value != "." && m.Groups[1].Value != "..") r.Add(m.Groups[1].Value);
         }
         return r;
+    }
+
+    // Checks every .rap under PKG against the No-Intro DATs next to the program, matched by file name.
+    static void Verify(string home, string pkg)
+    {
+        string[] raps = Directory.GetFiles(pkg, "*.rap", SearchOption.AllDirectories);
+        if (raps.Length == 0) return;
+        Dictionary<string, HashSet<string>> known = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (string f in Directory.GetFiles(home, "*.dat"))
+            try
+            {
+                XmlReaderSettings s = new XmlReaderSettings(); s.DtdProcessing = DtdProcessing.Ignore; s.XmlResolver = null;
+                using (XmlReader r = XmlReader.Create(f, s))
+                    while (r.Read())
+                    {
+                        if (r.NodeType != XmlNodeType.Element || r.Name != "rom") continue;
+                        string n = r.GetAttribute("name"), h = r.GetAttribute("sha1");
+                        if (n == null || h == null || !n.EndsWith(".rap", StringComparison.OrdinalIgnoreCase)) continue;
+                        if (!known.ContainsKey(n)) known[n] = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        known[n].Add(h);
+                    }
+            }
+            catch (XmlException) { } // Organize.Run has already reported it
+
+        Console.WriteLine();
+        if (known.Count == 0) { Console.WriteLine("没有 DAT，无法校验 RAP（把 No-Intro 的 .dat 放到 get_rap.bat 旁边）"); return; }
+        int ok = 0, bad = 0, unknown = 0;
+        using (SHA1 sha = SHA1.Create())
+            foreach (string f in raps)
+            {
+                string name = Path.GetFileName(f); HashSet<string> want;
+                if (!known.TryGetValue(name, out want)) { unknown++; Console.WriteLine("DAT 未收录： " + name); continue; }
+                if (want.Contains(BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(f))).Replace("-", ""))) { ok++; Console.WriteLine("校验一致：   " + name); }
+                else { bad++; Console.WriteLine("！！不一致： " + name); }
+            }
+        Console.WriteLine("RAP 校验：一致 " + ok + "，不一致 " + bad + "，DAT 未收录 " + unknown);
+        if (bad > 0) Console.WriteLine("不一致的 RAP 不要用。在 PS3 上重新导出后，先把它挪出 PKG 文件夹，再运行 get_rap.bat。");
     }
 
     static int Main(string[] a)
@@ -90,6 +129,7 @@ static class GetRap
                     Console.WriteLine("已复制：   " + cid + ".rap   (" + d + ")");
                 }
             Organize.Run(pkg);
+            Verify(AppDomain.CurrentDomain.BaseDirectory, pkg);
             Console.WriteLine();
             foreach (string c in rif) if (!rap.Contains(c)) Console.WriteLine("只有 .rif，要在 PS3 上用 Apollo 导出： " + c);
             foreach (KeyValuePair<string, int> k in ids) Console.WriteLine(k.Key + "： 找到 RAP " + k.Value + " 个");

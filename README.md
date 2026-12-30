@@ -33,7 +33,7 @@
 1. 在 PS3 上用 [Apollo Save Tool](https://github.com/bucanero/apollo-ps3)：User Tools > Export Licenses > Export All Licenses as .RAPs > Save .RAPs to HDD。
 2. 打开 PS3 的 FTP（如 webMAN MOD），在电脑上双击 `get_rap.bat`，输入 PS3 的 IP。
 
-它只复制已抓过的游戏的 `.rap`，不改 PS3 上的任何东西。
+它只复制已抓过的游戏的 `.rap`，不改 PS3 上的任何东西。旁边有 DAT 时，会按文件名和 SHA-1 校验 `PKG` 里的每个 RAP，标出一致、不一致或 DAT 未收录。
 
 ### 注意
 
@@ -73,7 +73,7 @@ PS Vita packages are skipped by default. Run `start.bat --vita` to include them.
 1. On the PS3, in [Apollo Save Tool](https://github.com/bucanero/apollo-ps3): User Tools > Export Licenses > Export All Licenses as .RAPs > Save .RAPs to HDD.
 2. Turn on FTP on the PS3 (webMAN MOD, for example), double-click `get_rap.bat` and enter the PS3's IP.
 
-It copies only the `.rap` files of titles you have already caught, and changes nothing on the PS3.
+It copies only the `.rap` files of titles you have already caught, and changes nothing on the PS3. With a DAT next to it, every RAP in `PKG` is checked by file name and SHA-1 and reported as matching, not matching, or not listed.
 
 ### Notes
 
